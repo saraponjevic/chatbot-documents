@@ -4,6 +4,9 @@ from pathlib import Path
 
 import docx
 import pymupdf
+from gemini import transcribe_image
+
+MIN_TEXT_CHARS = 20
 
 MARGIN_RATIO = 0.1
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
@@ -22,6 +25,9 @@ def read_page_blocks(page) -> list[dict]:
         if block_type == 0 and text.strip():
             in_margin = y1 < height * MARGIN_RATIO or y0 > height * (1 - MARGIN_RATIO)
             blocks.append({"text": clean(text), "in_margin": in_margin})
+
+    if sum(len(b["text"]) for b in blocks) < MIN_TEXT_CHARS:
+        return [{"text": t, "in_margin": False} for t in ocr_page(page)]
     return blocks
 
 
@@ -113,3 +119,11 @@ def extract_pages(path: Path) -> list[list[str]]:
     if path.suffix.lower() == ".docx":
         return read_docx(path)
     return read_pdf(path)
+
+
+
+#process a scanned PDF page
+def ocr_page(page) -> list[str]:
+    png = page.get_pixmap(dpi=200).tobytes("png")  #render the page as an image
+    text = transcribe_image(png)  #send to Gemini
+    return [clean(p) for p in text.split("\n\n") if p.strip()]    #split the text into paragraphs

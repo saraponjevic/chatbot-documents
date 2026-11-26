@@ -5,6 +5,9 @@ from fastapi import FastAPI, HTTPException, UploadFile
 
 from chunking import chunk_pages
 from parsing import extract_pages
+from dotenv import load_dotenv
+
+load_dotenv()
 
 UPLOAD_DIR = Path(__file__).parent / "data" / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)

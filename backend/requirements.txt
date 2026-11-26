@@ -3,3 +3,7 @@ uvicorn
 pymupdf
 python-docx
 python-multipart
+google-genai
+python-dotenv
+numpy
+rank-bm25
