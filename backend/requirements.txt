@@ -1,2 +1,5 @@
 fastapi
 uvicorn
+pymupdf
+python-docx
+python-multipart
