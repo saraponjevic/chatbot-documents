@@ -7,22 +7,35 @@ from chunking import chunk_pages
 from parsing import extract_pages
 from dotenv import load_dotenv
 
+from pydantic import BaseModel
+from search import DocumentIndex
+
+
+
+
 load_dotenv()
 
-UPLOAD_DIR = Path(__file__).parent / "data" / "uploads"
+DATA_DIR = Path(__file__).parent / "data"
+UPLOAD_DIR = DATA_DIR / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 SUPPORTED_TYPES = {".pdf", ".docx"}
 
 
 app = FastAPI()
-chunks: list[dict] = []
+index = DocumentIndex(DATA_DIR / "index.json")
 
 
+class Question(BaseModel):
+    question: str
 
 @app.get("/health")
 def health():
     return {"status": "ok"}
 
+
+@app.get("/documents")
+def list_documents():
+    return index.documents()
 
 
 @app.post("/documents")
@@ -39,13 +52,16 @@ def upload_documents(files: list[UploadFile]):
 
         pages = extract_pages(path)
         document_chunks = chunk_pages(file.filename, pages)
-        chunks[:] = [c for c in chunks if c["document"] != file.filename] + document_chunks
+        index.add(file.filename, document_chunks)
+       
 
         results.append({
             "document": file.filename,
             "pages": len(pages),
-            "chunks": document_chunks,
+            "chunks": len(document_chunks),
         })
     return results
 
-
+@app.post("/search")
+def search(body: Question):
+    return index.search(body.question)
