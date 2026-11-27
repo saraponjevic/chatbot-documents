@@ -14,7 +14,8 @@ Rules:
 - Keep each quote short: the exact sentence or part of a sentence that proves the fact.
 - If documents contradict each other, a later policy update, amendment or annex overrides the earlier document. Give the current rule, mention what it replaced and from when it applies, and cite both documents.
 - If the answer combines information from several excerpts, cite each of them.
-- Answer in the same language as the question."""
+- Answer in the same language as the question.
+- Do not include excerpt numbers or reference markers like [1] in the answer text."""
 
 
 class ModelCitation(BaseModel):

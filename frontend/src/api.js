@@ -18,3 +18,12 @@ export function uploadDocuments(files) {
   }
   return request("/documents", { method: "POST", body: form });
 }
+
+
+export function askQuestion(question) {
+  return request("/ask", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question }),
+  });
+}
