@@ -4,6 +4,8 @@ from functools import cache
 import numpy as np
 from google import genai
 from google.genai import types
+from pydantic import BaseModel
+
 
 GENERATION_MODEL = "gemini-3.5-flash-lite"
 EMBEDDING_MODEL = "gemini-embedding-001"
@@ -41,3 +43,17 @@ def embed(texts: list[str], task_type: str) -> np.ndarray:
         vectors.extend(e.values for e in result.embeddings)
     vectors = np.array(vectors)
     return vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
+
+
+#ask Gemini for an answer in a fixed JSON format
+def generate_json(system_prompt: str, prompt: str, schema: type[BaseModel]) -> BaseModel:
+    response = get_client().models.generate_content(
+        model=GENERATION_MODEL,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            system_instruction=system_prompt,
+            response_mime_type="application/json",
+            response_schema=schema,
+        ),
+    )
+    return schema.model_validate_json(response.text)

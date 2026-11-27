@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 
 from pydantic import BaseModel
 from search import DocumentIndex
-
+from answering import answer_question
 
 
 
@@ -62,6 +62,10 @@ def upload_documents(files: list[UploadFile]):
         })
     return results
 
-@app.post("/search")
-def search(body: Question):
-    return index.search(body.question)
+
+
+@app.post("/ask")
+def ask(body: Question):
+    if not index.documents():
+        raise HTTPException(400, "Upload documents before asking questions.")
+    return answer_question(body.question, index.search(body.question))
