@@ -1,10 +1,8 @@
 import re
 from difflib import SequenceMatcher
 
-MIN_QUOTE_SIMILARITY = 0.9    # check citation similarity with the original text
+MIN_QUOTE_SIMILARITY = 0.9 
 WORD = re.compile(r"\w+")
-
-#verify each citation
 
 
 #remove extra spaces and newlines
@@ -25,17 +23,14 @@ def find_quote(quote: str, text: str, exact: bool) -> str | None:
     for i in range(len(words) - size + 1):
         window = [m.group().lower() for m in words[i:i + size]]
         score = 1.0 if window == target else SequenceMatcher(None, target, window).ratio()
-        #if all words match exactly, the score is 1.0
-        #otherwise, compare how many words match and if they appear in the same order
-        
         if score > best_score:
             best_score, best_span = score, (words[i].start(), words[i + size - 1].end())
 
     threshold = 1.0 if exact else MIN_QUOTE_SIMILARITY
     if best_score < threshold:
         return None
-    found = normalize(text[best_span[0]:best_span[1]])     #extract the original text from the best matching part of the document
-    if re.findall(r"\d+", found) != re.findall(r"\d+", quote):     #verify numbers
+    found = normalize(text[best_span[0]:best_span[1]])    
+    if re.findall(r"\d+", found) != re.findall(r"\d+", quote): 
         return None
     return found
 

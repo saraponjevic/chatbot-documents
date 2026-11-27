@@ -16,8 +16,6 @@ def clean(text: str) -> str:
     return " ".join(text.split())
 
 
-#read the document, split it into sections
-#determine for each section whether it is on the edge or not
 def read_page_blocks(page) -> list[dict]:
     height = page.rect.height
     blocks = []
@@ -31,7 +29,6 @@ def read_page_blocks(page) -> list[dict]:
     return blocks
 
 
-#remove header/footer content while keeping all remaining text
 def remove_headers_and_footers(pages: list[list[dict]]) -> list[list[str]]:
     def pattern(text: str) -> str:
         return re.sub(r"\d+", "#", text)  # Page1 -> Page#
@@ -39,7 +36,7 @@ def remove_headers_and_footers(pages: list[list[dict]]) -> list[list[str]]:
     counts = {}
     for page in pages:
         for block in page:
-            if block["in_margin"]:    #need a block that is on the edge
+            if block["in_margin"]:  
                 key = pattern(block["text"])
                 if key in counts:
                     counts[key] = counts[key] + 1
@@ -50,9 +47,9 @@ def remove_headers_and_footers(pages: list[list[dict]]) -> list[list[str]]:
     for page in pages:
         clean_page = []
         for block in page:
-            is_on_edge = block["in_margin"]     #is the card on the edge?
-            is_repeated = counts.get(pattern(block["text"]), 0) > 1  #is it repeated?
-            if is_on_edge and is_repeated:      #if the card is on the edge and repeats, it is a header/footer
+            is_on_edge = block["in_margin"]     
+            is_repeated = counts.get(pattern(block["text"]), 0) > 1 
+            if is_on_edge and is_repeated:      
                 continue
             clean_page.append(block["text"])
         result.append(clean_page)
@@ -83,22 +80,20 @@ def is_page_break(node, use_rendered: bool) -> bool:
 def read_docx(path: Path) -> list[list[str]]:
     body = docx.Document(path).element.body
     use_rendered = any(True for _ in body.iter(W + "lastRenderedPageBreak"))
-        # true - Word
-        # false - Google Docs
     pages = [[]]
 
-    for element in body.iterchildren():   #paragraph or a table?
-        if element.tag == W + "p":    #paragraph?
+    for element in body.iterchildren():   
+        if element.tag == W + "p":    
             text = ""
-            for node in element.iter(): #iterate through all elements within the paragraph
+            for node in element.iter(): 
                 if node.tag == W + "t":
                     text += node.text or ""
-                elif is_page_break(node, use_rendered):     #if this is not text, check whether it is a page break
+                elif is_page_break(node, use_rendered):    
                     if clean(text):
                         pages[-1].append(clean(text))
                     text = ""
                     pages.append([])
-            if clean(text):      #if anything remains, add it to the current page
+            if clean(text):      
                 pages[-1].append(clean(text))
         elif element.tag == W + "tbl":    #table?
             rows = []
@@ -109,7 +104,7 @@ def read_docx(path: Path) -> list[list[str]]:
                     for t in cell.iter(W + "t"):
                         cell_text += t.text or ""
                     cells.append(clean(cell_text))
-                rows.append(" | ".join(cells))    #join cells with " | " and add them as a single row
+                rows.append(" | ".join(cells))    
             pages[-1].append("\n".join(rows))
 
     return pages
@@ -121,9 +116,7 @@ def extract_pages(path: Path) -> list[list[str]]:
     return read_pdf(path)
 
 
-
-#process a scanned PDF page
 def ocr_page(page) -> list[str]:
-    png = page.get_pixmap(dpi=200).tobytes("png")  #render the page as an image
-    text = transcribe_image(png)  #send to Gemini
-    return [clean(p) for p in text.split("\n\n") if p.strip()]    #split the text into paragraphs
+    png = page.get_pixmap(dpi=200).tobytes("png")  
+    text = transcribe_image(png) 
+    return [clean(p) for p in text.split("\n\n") if p.strip()]   
